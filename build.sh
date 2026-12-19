@@ -5,8 +5,7 @@ cd -- "${0:A:h}"
 target=arm64-apple-macosx14.0
 label=应用清理台
 identifier=local.appcleanuptool.desktop
-version=1.3.5
-build_number=13
+version_file="$PWD/VERSION"
 sources=(Sources/*.swift)
 defines=()
 swift_flags=(-O)
@@ -24,6 +23,34 @@ case "$mode" in
         ;;
     *) print -u2 "Usage: $0 [--preview | --dmg]"; exit 2 ;;
 esac
+
+if [[ "$mode" != --preview ]]; then
+    mkdir -p "$PWD/.build"
+    zmodload zsh/system
+    touch "$PWD/.build/release-build.lock"
+    zsystem flock -f release_build_lock "$PWD/.build/release-build.lock"
+fi
+
+version_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+build_number_pattern='^[1-9][0-9]*$'
+if ! read -r version build_number extra < "$version_file" ||
+   [[ ! "$version" =~ $version_pattern || ! "$build_number" =~ $build_number_pattern || -n "$extra" ]]; then
+    print -u2 "VERSION 应包含版本号和构建号，例如：1.3.5 13"
+    exit 2
+fi
+
+if [[ "$mode" != --preview ]]; then
+    version_prefix=${version%.*}
+    last_patch=${version##*.}
+    patch=$((last_patch + 1))
+    # Skip a package already produced if a previous build stopped before saving VERSION.
+    while [[ -e "$output/AppCleanup-v$version_prefix.$patch-arm64.dmg" ||
+             -L "$output/AppCleanup-v$version_prefix.$patch-arm64.dmg" ]]; do
+        (( patch += 1 ))
+    done
+    version="$version_prefix.$patch"
+    build_number=$((build_number + patch - last_patch))
+fi
 
 mkdir -p "$output"
 staging=$(mktemp -d "$output/staging.XXXXXXXX")
@@ -87,7 +114,12 @@ xcrun swift Design/MakeInstallerBackground.swift "$background"
 PYTHONPATH="$dmg_tools" python3 -m dmgbuild -s Design/dmg-settings.py \
     -D "app=$app" -D "background=$background" "$label · 拖动安装" "$image"
 /usr/bin/hdiutil verify -quiet "$image"
+print -r -- "$version $build_number" > "$staging/VERSION"
 /bin/mv -f -- "$image" "$destination"
+if ! /bin/mv -f -- "$staging/VERSION" "$version_file"; then
+    /bin/rm -f -- "$destination"
+    exit 1
+fi
 
 legacy="$output/新版"
 old_roots=("$output")

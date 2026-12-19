@@ -6,8 +6,10 @@
 
 | 命令 | 用途 |
 | --- | --- |
-| `make dev` | 编译并打开隔离预览版，使用临时测试数据。 |
-| `make build` | 在 `Build/` 生成带版本号的 DMG，例如 `AppCleanup-v1.3.5-arm64.dmg`。新包校验通过后清理旧包。 |
+| `make dev` | 编译并打开隔离预览版，使用临时测试数据和当前版本号。 |
+| `make build` | 自动将补丁版本加一，在 `Build/` 生成 DMG，例如从 `1.3.5` 升到 `AppCleanup-v1.3.6-arm64.dmg`。 |
+
+新包校验通过后，会更新 `VERSION`（版本号和构建号）并清理旧包。构建失败时保留原版本和旧包。发布时，将更新后的 `VERSION` 随源码提交，并使用与 DMG 相同的 GitHub Release 标签。
 
 双击 DMG，按箭头把「应用清理台」拖到右侧的 `Applications`，再从「应用程序」打开。应用使用本地 ad-hoc 签名，安装无需登录 Apple ID。首次构建 DMG 时，Python 3 和 pip 会把打包工具安装到项目的 `.build/`。
 
