@@ -5,6 +5,8 @@ cd -- "${0:A:h}"
 target=arm64-apple-macosx14.0
 label=应用清理台
 identifier=local.appcleanuptool.desktop
+version=1.3.5
+build_number=13
 sources=(Sources/*.swift)
 defines=()
 swift_flags=(-O)
@@ -42,8 +44,8 @@ cat > "$contents/Info.plist" <<PLIST
   <key>CFBundleDisplayName</key><string>$label</string>
   <key>CFBundleExecutable</key><string>AppCleanup</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.3.5</string>
-  <key>CFBundleVersion</key><string>13</string>
+  <key>CFBundleShortVersionString</key><string>$version</string>
+  <key>CFBundleVersion</key><string>$build_number</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
@@ -70,8 +72,9 @@ if [[ "$mode" == --preview ]]; then
     exit 0
 fi
 
-image="$staging/$label-arm64.dmg"
-destination="$output/$label-arm64.dmg"
+dmg_name="AppCleanup-v$version-arm64.dmg"
+image="$staging/$dmg_name"
+destination="$output/$dmg_name"
 background="$staging/安装引导.tiff"
 dmg_tools="$PWD/.build/dmg-tools"
 dmg_requirements="$PWD/Design/dmg-requirements.txt"
@@ -100,10 +103,15 @@ for old_root in "${old_roots[@]}"; do
             fi
         fi
     done
-    /bin/rm -f -- "$old_root/$label-arm64.zip"
+    /bin/rm -f -- "$old_root/$label-arm64.zip" "$old_root/$label-arm64.dmg"
+    for old_dmg in "$old_root"/AppCleanup-v<->.<->.<->-arm64.dmg(N.); do
+        if [[ "$old_dmg" != "$destination" ]]; then
+            /bin/rm -f -- "$old_dmg"
+        fi
+    done
 done
 if [[ -d "$legacy" && ! -L "$legacy" ]]; then
-    /bin/rm -f -- "$legacy/$label-arm64.dmg" "$legacy/.DS_Store"
+    /bin/rm -f -- "$legacy/.DS_Store"
     /bin/rmdir -- "$legacy" 2>/dev/null || true
 fi
 print -r -- "$destination"

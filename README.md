@@ -7,7 +7,7 @@
 | 命令 | 用途 |
 | --- | --- |
 | `make dev` | 编译并打开隔离预览版，使用临时测试数据。 |
-| `make build` | 生成 `Build/应用清理台-arm64.dmg`。校验通过后替换旧镜像，正式产物只保留这一个 DMG。 |
+| `make build` | 在 `Build/` 生成带版本号的 DMG，例如 `AppCleanup-v1.3.5-arm64.dmg`。新包校验通过后清理旧包。 |
 
 双击 DMG，按箭头把「应用清理台」拖到右侧的 `Applications`，再从「应用程序」打开。应用使用本地 ad-hoc 签名，安装无需登录 Apple ID。首次构建 DMG 时，Python 3 和 pip 会把打包工具安装到项目的 `.build/`。
 
